@@ -3,7 +3,7 @@
 Binary semantic segmentation of street images: every pixel is classified as **pedestrian (1)** or **background (0)** with a U-Net built in TensorFlow / Keras.
 Deep Learning Lab 10 (22.12.2026) — U-Net architecture and Keras implementation.
 
-- **Live app:** _added after deployment_
+- **Live app:** https://berke-turk-pedestrian-segmentation-unet.streamlit.app/
 - **Colab notebook (executed, with outputs):** https://colab.research.google.com/drive/1fI3KnxEgiSoNXLoZSCgnoDt_w8jx2KpC
 - **Notebook in this repo:** [`notebooks/Lab10_UNet_PennFudan.ipynb`](notebooks/Lab10_UNet_PennFudan.ipynb)
 
