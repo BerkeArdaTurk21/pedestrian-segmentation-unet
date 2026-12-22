@@ -1,0 +1,64 @@
+{
+  "dataset": "Penn-Fudan Pedestrian (170 images)",
+  "split": {
+    "train": 119,
+    "val": 26,
+    "test": 25
+  },
+  "image_size": 128,
+  "epochs": 25,
+  "batch_size": 8,
+  "learning_rate": 0.001,
+  "best_epoch": 23,
+  "train_seconds": 96.8,
+  "parameters": 7760097,
+  "threshold": 0.5,
+  "best_val_threshold": 0.35,
+  "test_dice_at_best_val_threshold": 0.6886025071144104,
+  "test_iou_at_best_val_threshold": 0.5250906348228455,
+  "tensorflow": "2.22.0",
+  "results": {
+    "train": {
+      "images": 119,
+      "dice": 0.769432544708252,
+      "iou": 0.625266432762146,
+      "pixel_accuracy": 0.922813607865021,
+      "mean_image_dice": 0.7633117437362671,
+      "std_image_dice": 0.10969839245080948,
+      "mean_image_iou": 0.628878653049469,
+      "all_background_accuracy": 0.8309787511825562,
+      "TP": 251102,
+      "FP": 72052,
+      "FN": 78438,
+      "TN": 1548104
+    },
+    "val": {
+      "images": 26,
+      "dice": 0.6962146162986755,
+      "iou": 0.5339947938919067,
+      "pixel_accuracy": 0.8869840181790866,
+      "mean_image_dice": 0.7049291133880615,
+      "std_image_dice": 0.09966082125902176,
+      "mean_image_iou": 0.5535074472427368,
+      "all_background_accuracy": 0.800429105758667,
+      "TP": 55167,
+      "FP": 18296,
+      "FN": 29847,
+      "TN": 322674
+    },
+    "test": {
+      "images": 25,
+      "dice": 0.6929460763931274,
+      "iou": 0.5301587581634521,
+      "pixel_accuracy": 0.902080078125,
+      "mean_image_dice": 0.7046973705291748,
+      "std_image_dice": 0.10936684161424637,
+      "mean_image_iou": 0.5543592572212219,
+      "all_background_accuracy": 0.8375268578529358,
+      "TP": 45257,
+      "FP": 18816,
+      "FN": 21292,
+      "TN": 324235
+    }
+  }
+}

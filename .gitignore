@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+PennFudanPed/
+PennFudanPed.zip
+lab10_outputs.zip
+.streamlit/secrets.toml
