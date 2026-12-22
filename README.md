@@ -7,7 +7,7 @@ Deep Learning Lab 10 (22.12.2026) — U-Net architecture and Keras implementatio
 - **Colab notebook (executed, with outputs):** https://colab.research.google.com/drive/1fI3KnxEgiSoNXLoZSCgnoDt_w8jx2KpC
 - **Notebook in this repo:** [`notebooks/Lab10_UNet_PennFudan.ipynb`](notebooks/Lab10_UNet_PennFudan.ipynb)
 
-## Results (test set, 25 images, threshold 0.5)
+## Results of the lab model (test set, 25 images, threshold 0.5)
 
 | Subset | Images | Dice | IoU | Pixel accuracy | All-background accuracy |
 |---|---|---|---|---|---|
@@ -60,10 +60,29 @@ Green = correct pedestrian pixels, red = false positives, blue = missed pixels. 
 
 **Suggested improvement:** data augmentation (flips, random crops and scaling, small rotations, brightness / contrast), applied identically to image and mask. Further steps: 256 × 256 input with padding, BCE + Dice loss, early stopping.
 
+## App model: images without people
+
+Every Penn-Fudan image contains at least one pedestrian, so the lab model never saw an image without people and marks dark, upright shapes (for example rocks on a mountain photo) as pedestrians. The app therefore uses a second model: the same U-Net, trained on the same Penn-Fudan training images plus 740 person-free COCO images and 900 COCO images with people (data augmentation, BCE + Dice loss). If fewer than 560 of the 128 × 128 pixels are marked (limit chosen on validation images), the app reports "No pedestrian detected".
+
+| Test images | Metric | Lab model | App model |
+|---|---|---|---|
+| Penn-Fudan (25) | Dice / IoU | 0.693 / 0.530 | **0.798 / 0.664** |
+| COCO without people (200) | correctly empty | 3 | **169** |
+| COCO with people (200) | person found | 200 | 135 |
+| COCO with people (200) | Dice | 0.446 | **0.629** |
+
+- The lab model "finds" a person in every COCO photo with people because it marks something in almost every image.
+- Remaining errors: 31 of 200 person-free photos still get a false detection, and small or distant people can be missed.
+- A first version with person-free images only missed a clearly visible man (FudanPed00020), because all images with people came from one dataset and all images without people from the other. Adding COCO images with people fixed this. That decision was made after seeing test results, so the Penn-Fudan and person-free scores are slightly optimistic.
+
+![Images without people: lab model and app model](results/person_free_comparison.png)
+
+Notebook: [`notebooks/Lab10_UNet_app_model.ipynb`](notebooks/Lab10_UNet_app_model.ipynb)
+
 ## Streamlit app
 
-- **Segment an image:** choose one of eight sample test images (with ground truth, Dice and IoU) or upload a street photo; shows the probability map, the binary mask and the overlay; adjustable threshold; overlay download.
-- **Results:** test metrics, loss curve, the three-column test figures with comments, error maps, Dice distribution, all 25 test predictions and per-image metrics.
+- **Segment an image:** choose one of eight sample test images (with ground truth, Dice and IoU) or upload a street photo; shows whether a pedestrian was detected, the probability map, the binary mask and the overlay; adjustable threshold; overlay download.
+- **Results:** test metrics, loss curve, the three-column test figures with comments, error maps, Dice distribution, all 25 test predictions, per-image metrics and the comparison of the lab model with the app model.
 
 Run locally:
 
@@ -75,11 +94,13 @@ streamlit run streamlit_app.py
 ## Repository structure
 
 ```
-notebooks/Lab10_UNet_PennFudan.ipynb   executed notebook (Colab, T4 GPU)
+notebooks/Lab10_UNet_PennFudan.ipynb   executed lab notebook (Colab, T4 GPU)
+notebooks/Lab10_UNet_app_model.ipynb    training of the app model with COCO images
 streamlit_app.py                        Streamlit app
 requirements.txt                        app dependencies (tensorflow-cpu 2.22.0, same version as training)
-models/unet_pennfudan.weights.h5        trained weights (used by the app)
-models/unet_pennfudan.keras             full saved model
+models/unet_app.weights.h5              weights used by the app
+models/unet_pennfudan.weights.h5        weights of the lab model
+models/unet_pennfudan.keras             lab model, full saved model
 results/                                figures, metrics.json, per-image metrics, training history
 sample_images/                          8 test images and their binary masks
 data/                                   split file and dataset notes
@@ -89,6 +110,7 @@ data/                                   split file and dataset notes
 
 - Ronneberger, O., Fischer, P., & Brox, T. (2015). U-Net: Convolutional Networks for Biomedical Image Segmentation. MICCAI, 234–241. https://doi.org/10.1007/978-3-319-24574-4_28
 - Wang, L., Shi, J., Song, G., & Shen, I. (2007). Object Detection Combining Recognition and Segmentation. ACCV. Penn-Fudan Pedestrian Database: https://www.cis.upenn.edu/~jshi/ped_html/
+- Lin, T.-Y., et al. (2014). Microsoft COCO: Common Objects in Context. ECCV. https://cocodataset.org
 - TensorFlow / Keras documentation: https://www.tensorflow.org/guide/keras
 
 The sample images in `sample_images/` are taken from the Penn-Fudan Pedestrian Database for demonstration only; the dataset itself is not included and is downloaded by the notebook.

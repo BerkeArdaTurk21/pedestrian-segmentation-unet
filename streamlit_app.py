@@ -1,4 +1,4 @@
-"""Streamlit app: pedestrian segmentation with a U-Net trained on Penn-Fudan."""
+"""Streamlit app: pedestrian segmentation with a U-Net trained on Penn-Fudan and COCO images."""
 import io
 import json
 from pathlib import Path
@@ -9,8 +9,7 @@ import streamlit as st
 from PIL import Image
 
 ROOT = Path(__file__).parent
-MODEL_WEIGHTS = ROOT / "models" / "unet_pennfudan.weights.h5"
-MODEL_FULL = ROOT / "models" / "unet_pennfudan.keras"
+MODEL_WEIGHTS = ROOT / "models" / "unet_app.weights.h5"
 RESULTS = ROOT / "results"
 SAMPLES = ROOT / "sample_images"
 IMG_SIZE = 128
@@ -59,19 +58,14 @@ def build_unet(input_shape=(128, 128, 3)):
 
 @st.cache_resource(show_spinner="Loading the U-Net model...")
 def load_model():
-    try:
-        model = build_unet((IMG_SIZE, IMG_SIZE, 3))
-        model.load_weights(str(MODEL_WEIGHTS))
-    except Exception:  # fall back to the full saved model
-        import tensorflow as tf
-
-        model = tf.keras.models.load_model(str(MODEL_FULL), compile=False)
+    model = build_unet((IMG_SIZE, IMG_SIZE, 3))
+    model.load_weights(str(MODEL_WEIGHTS))
     return model
 
 
 @st.cache_data
-def load_metrics():
-    with open(RESULTS / "metrics.json", encoding="utf-8") as f:
+def load_metrics(file_name="metrics.json"):
+    with open(RESULTS / file_name, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -148,10 +142,20 @@ with tab_segment:
             model = load_model()
             prob_small = predict(model, image)
             prob_full = to_original_size(prob_small, image.size)
-            mask_full = prob_full >= threshold
+            min_pixels = load_metrics("app_model_metrics.json")["min_pixels"]
+            mask_small = prob_small >= threshold
+            found = int(mask_small.sum()) >= min_pixels
+            # A few leftover pixels are not a person: below min_pixels the mask is emptied.
+            mask_small = mask_small & found
+            mask_full = (prob_full >= threshold) & found
             mask_img = Image.fromarray((mask_full * 255).astype(np.uint8))
             overlay_img = overlay(image, mask_full)
 
+            if found:
+                st.success("Pedestrian detected")
+            else:
+                st.info(f"No pedestrian detected (fewer than {min_pixels} of the {IMG_SIZE}×{IMG_SIZE} pixels "
+                        f"reach the threshold)")
             c1, c2 = st.columns(2)
             c1.image(image, caption=f"Original image ({image.size[0]}×{image.size[1]})", width="stretch")
             c2.image(overlay_img, caption="Prediction overlaid on the image", width="stretch")
@@ -162,7 +166,7 @@ with tab_segment:
             st.write(f"Pedestrian pixels: **{mask_full.mean():.1%}** of the image")
             if gt_mask is not None:
                 gt_small = np.asarray(gt_mask.resize((IMG_SIZE, IMG_SIZE), Image.Resampling.NEAREST)) > 0
-                dice, iou = dice_iou(gt_small, prob_small >= threshold)
+                dice, iou = dice_iou(gt_small, mask_small)
                 g1, g2 = st.columns(2)
                 g1.image(gt_mask, caption="Ground-truth mask", width="stretch")
                 g2.metric("Dice (128×128)", f"{dice:.3f}")
@@ -173,6 +177,8 @@ with tab_segment:
 with tab_results:
     metrics = load_metrics()
     test = metrics["results"]["test"]
+    st.info("These are the results of the lab model (notebook). The *Segment an image* tab uses a second model that was "
+            "also trained on COCO images without and with people; the comparison is at the end of this page.")
     st.subheader("Test-set metrics (threshold 0.5)")
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Dice", f"{test['dice']:.3f}")
@@ -215,6 +221,22 @@ with tab_results:
     st.subheader("Limitations and suggested improvement")
     st.markdown(notes.get("limitations", ""))
 
+    pf = load_metrics("app_model_metrics.json")
+    st.subheader("Improved app model: trained with COCO images as well")
+    st.markdown(notes["app_model"])
+    labels = {"dice": "Penn-Fudan Dice", "iou": "Penn-Fudan IoU", "pixel_accuracy": "Penn-Fudan pixel accuracy",
+              "images_with_people_found": "Penn-Fudan images with a pedestrian found (of 25)",
+              "coco_people_dice": "COCO images with people: Dice",
+              "coco_images_with_people_found": "COCO images with people: person found (of 200)",
+              "person_free_correct": "Person-free COCO images: correctly empty (of 200)",
+              "person_free_false_area": "Person-free COCO images: share of false pixels"}
+    columns = {"baseline": "Lab model", "app model + rule": "App model"}
+    comparison = pd.DataFrame({title: [pf["test"][key][k] for k in labels] for key, title in columns.items()},
+                              index=list(labels.values()))
+    st.table(comparison.map(lambda v: f"{v:.0f}" if v >= 1 else f"{v:.3f}"))
+    show_figure("person_free_comparison.png", "Person-free test images: lab model vs app model")
+    show_figure("pennfudan_comparison.png", "Penn-Fudan test images: lab model vs app model")
+
     all_path = RESULTS / "all_test_predictions.png"
     if all_path.exists():
         with st.expander("All test images (image, ground truth, prediction)"):
@@ -237,16 +259,23 @@ with tab_about:
 **Pre-processing.** Images resized to 128 × 128 with bilinear interpolation and scaled to [0, 1]; masks resized with
 nearest-neighbour interpolation and binarised.
 
-**Split.** Image level, seed 42: {metrics['split'].get('train')} train / {metrics['split'].get('val')} validation /
+**Split.** Penn-Fudan, image level, seed 42: {metrics['split'].get('train')} train / {metrics['split'].get('val')} validation /
 {metrics['split'].get('test')} test images. The sample images in this app come from the test set.
 
-**Model.** U-Net from the lab handout: encoder 32-64-128-256 filters, bottleneck 512, decoder with transposed
+**Lab model.** U-Net from the lab handout: encoder 32-64-128-256 filters, bottleneck 512, decoder with transposed
 convolutions and skip connections (concatenation), 1×1 convolution with sigmoid. {metrics['parameters']:,} parameters.
 Adam (learning rate {metrics['learning_rate']}), binary cross-entropy, batch size {metrics['batch_size']},
 {metrics['epochs']} epochs; weights of the epoch with the lowest validation loss are used.
 
+**App model.** Every Penn-Fudan image contains a pedestrian, so the lab model never learned what an image without
+people looks like. The app uses the same U-Net trained on the same Penn-Fudan training images plus
+{load_metrics("app_model_metrics.json")["person_free_images"]["train"]} person-free COCO images and {load_metrics("app_model_metrics.json")["coco_people_images"]["train"]} COCO images with people, with data augmentation and BCE + Dice loss.
+If fewer than {load_metrics("app_model_metrics.json")["min_pixels"]} of the 128 × 128 pixels reach the threshold, the app reports
+"No pedestrian detected".
+
 **In this app.** The image is resized to 128 × 128 for the model and the probability map is resized back to the original
-size for the overlay. Dice and IoU for sample images are computed at 128 × 128, the same way as in the notebook.
+size for the overlay. Dice and IoU for sample images are computed at 128 × 128, the same way as in the notebook;
+they differ from the notebook's values because the app model is a different model.
 
 Trained with TensorFlow {metrics['tensorflow']}.
 """)

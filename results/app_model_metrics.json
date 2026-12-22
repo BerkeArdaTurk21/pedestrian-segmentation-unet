@@ -1,0 +1,77 @@
+{
+  "epochs": 60,
+  "best_epoch": 39,
+  "train_seconds": 626.9,
+  "min_pixels": 560,
+  "threshold": 0.5,
+  "person_free_images": {
+    "train": 740,
+    "val": 60,
+    "test": 200
+  },
+  "coco_people_images": {
+    "train": 900,
+    "val": 100,
+    "test": 200
+  },
+  "val_balanced_accuracy": 0.8456349206349206,
+  "test": {
+    "baseline": {
+      "dice": 0.6929460580912863,
+      "iou": 0.5301587301587302,
+      "pixel_accuracy": 0.902080078125,
+      "images_with_people_found": 25.0,
+      "person_free_correct": 3.0,
+      "person_free_false_area": 0.0845361328125,
+      "coco_people_dice": 0.4464310015705285,
+      "coco_images_with_people_found": 200.0
+    },
+    "app model": {
+      "dice": 0.7983899556868538,
+      "iou": 0.6644334902703167,
+      "pixel_accuracy": 0.9333544921875,
+      "images_with_people_found": 25.0,
+      "person_free_correct": 129.0,
+      "person_free_false_area": 0.025013427734375,
+      "coco_people_dice": 0.6325551551112181,
+      "coco_images_with_people_found": 177.0
+    },
+    "app model + rule": {
+      "dice": 0.7983899556868538,
+      "iou": 0.6644334902703167,
+      "pixel_accuracy": 0.9333544921875,
+      "images_with_people_found": 25.0,
+      "person_free_correct": 169.0,
+      "person_free_false_area": 0.02259735107421875,
+      "coco_people_dice": 0.62868426917507,
+      "coco_images_with_people_found": 135.0
+    }
+  },
+  "per_image_test_dice": {
+    "FudanPed00007": 0.7884179876934905,
+    "FudanPed00015": 0.7747126436603514,
+    "FudanPed00020": 0.8969482529457343,
+    "FudanPed00023": 0.9476725521365114,
+    "FudanPed00031": 0.9186457806509022,
+    "FudanPed00035": 0.9520661156828086,
+    "FudanPed00036": 0.6344735076916675,
+    "FudanPed00037": 0.8917197451958836,
+    "FudanPed00042": 0.4183154324417988,
+    "FudanPed00045": 0.832375636170869,
+    "FudanPed00048": 0.8460513162138279,
+    "FudanPed00050": 0.9331523582988411,
+    "FudanPed00059": 0.898063854328785,
+    "FudanPed00065": 0.6185908821714791,
+    "PennPed00004": 0.8471948818793407,
+    "PennPed00024": 0.9156945917042499,
+    "PennPed00029": 0.6956382296232259,
+    "PennPed00037": 0.916186252751304,
+    "PennPed00040": 0.9083164300018597,
+    "PennPed00063": 0.8323582812016874,
+    "PennPed00066": 0.8950368083484321,
+    "PennPed00067": 0.7408041060577245,
+    "PennPed00068": 0.724560468823594,
+    "PennPed00084": 0.705834683945086,
+    "PennPed00085": 0.8613002269274956
+  }
+}
